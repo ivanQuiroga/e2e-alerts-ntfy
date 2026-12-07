@@ -5,7 +5,7 @@
 
 // interop.mjs — el emisor bash (openssl) y el cliente (WebCrypto) deben entenderse.
 // Uso: node tests/interop.mjs   (requiere bash, openssl, xxd y basenc en el PATH)
-import { execFileSync } from "node:child_process";
+import { esTextoLlave, execFileSync } from "node:child_process";
 import { importarLlave, descifrar } from "../app/cifrado.js";
 
 const emisor = new URL("../herramientas/emisor-lcs1.sh", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -43,3 +43,7 @@ await prueba("llave no extraíble", async () => {
 });
 
 process.exit(fallos ? 1 : 0);
+
+// app.js importa todo esto: si falta una exportación, la PWA queda en blanco
+if (!esTextoLlave("lcs1-llave:00000000:x") || esTextoLlave("lindecode-vps-abc")) throw new Error("esTextoLlave");
+console.log("ok    exportaciones que usa app.js");

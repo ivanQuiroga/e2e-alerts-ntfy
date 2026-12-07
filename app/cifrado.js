@@ -7,6 +7,9 @@
 // Cifrar y luego autenticar: AES-256-CBC + HMAC-SHA256. La etiqueta se verifica ANTES de descifrar.
 
 const PREFIJO_LLAVE = "lcs1-llave:";
+
+// ¿El texto leído (QR o pegado) es una llave? Si no, se trata como canal.
+export const esTextoLlave = (texto) => texto.trim().startsWith(PREFIJO_LLAVE);
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
