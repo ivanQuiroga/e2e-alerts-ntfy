@@ -1,4 +1,4 @@
-# alertas-cifradas
+# e2e-alerts-ntfy
 
 Cliente para leer en el teléfono avisos de seguridad de un servidor **cifrados de extremo a extremo**.
 ntfy.sh solo transporta texto ilegible; el detalle se descifra en el dispositivo.
@@ -46,6 +46,9 @@ cd app && python -m http.server 8000     # http://localhost:8000
 
 ## Seguridad
 
+Ver también [SECURITY.md](SECURITY.md) (cómo reportar fallos y límites de GitHub Pages).
+
+
 - Solo código propio. La CSP permite conexiones únicamente a `https://ntfy.sh`; no hay scripts en línea ni recursos
   externos.
 - Los avisos se muestran con `textContent`, nunca como HTML: pueden contener texto del atacante.
@@ -57,3 +60,9 @@ cd app && python -m http.server 8000     # http://localhost:8000
 
 GitHub Pages publica solo la carpeta `app/` (`.github/workflows/pages.yml`). El repositorio es público a propósito:
 la seguridad no depende de que el código sea secreto. Lo secreto (la llave y el tema de ntfy) nunca está aquí.
+
+URL: https://ivanquiroga.github.io/e2e-alerts-ntfy/
+
+## Licencia
+
+[MPL-2.0](LICENSE). Fuentes Manrope y DM Mono bajo SIL OFL 1.1 (`app/fuentes/`).

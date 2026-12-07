@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 LindeCode S.A.S. y sus autores.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # emisor-lcs1.sh — implementación de referencia del emisor (docs/formato.md). La misma lógica irá en
 # el script de avisos del servidor. Sirve para generar vectores de prueba.
 #

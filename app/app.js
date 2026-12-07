@@ -1,10 +1,27 @@
-// app.js — configura el tema y la llave, descarga los avisos recientes de ntfy y los muestra descifrados.
-import { importarLlave, descifrar } from "./cifrado.js";
+// Copyright (c) 2026 LindeCode S.A.S. y sus autores.
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+// app.js — configura el canal y la llave, descarga los avisos recientes de ntfy y los muestra descifrados.
+// Los mensajes visibles evitan detalles técnicos; el detalle va a la consola del navegador.
+import { importarLlave, descifrar, esTextoLlave } from "./cifrado.js";
 import { leer, guardar, borrarTodo } from "./almacen.js";
+
+// GitHub Pages no permite la cabecera frame-ancestors: no funcionar dentro de un marco (clickjacking)
+if (window.top !== window.self) {
+  document.documentElement.replaceChildren();
+  throw new Error("Esta aplicación no puede abrirse dentro de otra página.");
+}
 
 const NTFY = "https://ntfy.sh";
 const VENTANA = "12h"; // ntfy.sh conserva los mensajes unas 12 h
 const $ = (id) => document.getElementById(id);
+const NIVELES = { urgent: "Urgente", high: "Importante", default: "Aviso" };
+const TIPOS = {
+  "acceso-ssh": "Acceso al servidor", sudo: "Uso de permisos de administración", rce: "Posible intrusión",
+  egreso: "Conexión saliente nueva", critica: "Cambio crítico", revision: "Revisión",
+};
 
 function mostrar(vista) {
   for (const v of ["vista-config", "vista-avisos"]) $(v).hidden = v !== vista;
@@ -15,25 +32,38 @@ function estado(texto, error = false) {
   $("estado").className = error ? "estado error" : "estado";
 }
 
+function errorConfig(texto) {
+  $("error-config").textContent = texto;
+  $("error-config").className = texto ? "estado error" : "estado";
+}
+
 // --- Configuración -----------------------------------------------------------------------------------
 async function configurar(evento) {
   evento.preventDefault();
+  errorConfig("");
   const tema = $("tema").value.trim();
-  try {
-    if (!/^[A-Za-z0-9_-]{20,64}$/.test(tema)) throw new Error("Tema inválido (20-64 caracteres, sin URL).");
-    const llave = await importarLlave($("llave").value);
-    await guardar("tema", tema);
-    await guardar("llave", llave); // CryptoKey no extraíbles: IndexedDB las guarda sin exponer sus bytes
-    $("llave").value = "";
-    await iniciar();
-  } catch (e) {
-    $("error-config").textContent = e.message;
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(tema)) {
+    errorConfig("El canal no es válido. Cópialo de nuevo, sin espacios ni direcciones web.");
+    return;
   }
+  let llave;
+  try {
+    llave = await importarLlave($("llave").value);
+  } catch (e) {
+    console.warn("llave:", e);
+    errorConfig("La llave no es válida. Cópiala de nuevo o léela con el código QR.");
+    return;
+  }
+  await guardar("tema", tema);
+  await guardar("llave", llave); // CryptoKey no extraíbles: IndexedDB las guarda sin exponer sus bytes
+  $("llave").value = "";
+  await iniciar();
 }
 
+// Un mismo botón lee los dos QR: si el texto es una llave va al campo de la llave; si no, al del canal
 async function escanearQR() {
   if (!("BarcodeDetector" in window)) {
-    $("error-config").textContent = "Este navegador no lee QR: pega el texto de la llave.";
+    errorConfig("Este navegador no puede leer códigos QR. Pega el canal y la llave.");
     return;
   }
   const video = $("camara");
@@ -43,8 +73,10 @@ async function escanearQR() {
   const buscar = async () => {
     const codigos = await detector.detect(video).catch(() => []);
     if (codigos.length) {
-      $("llave").value = codigos[0].rawValue;
+      const texto = codigos[0].rawValue.trim();
+      $(esTextoLlave(texto) ? "llave" : "tema").value = texto;
       flujo.getTracks().forEach((t) => t.stop()); video.hidden = true;
+      errorConfig("");
     } else requestAnimationFrame(buscar);
   };
   buscar();
@@ -55,25 +87,29 @@ async function descargar(tema) {
   const respuesta = await fetch(`${NTFY}/${encodeURIComponent(tema)}/json?poll=1&since=${VENTANA}`, {
     cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
   });
-  if (!respuesta.ok) throw new Error(`ntfy respondió ${respuesta.status}`);
+  if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
   return (await respuesta.text()).split("\n").filter(Boolean).map((l) => JSON.parse(l))
     .filter((m) => m.event === "message");
 }
 
-function tarjeta(aviso, error) {
+function tarjeta(aviso) {
   const plantilla = $("plantilla-aviso").content.cloneNode(true);
   const art = plantilla.querySelector("article");
-  if (error) {
+  if (!aviso) {
     art.classList.add("p-error");
-    plantilla.querySelector(".titulo").textContent = "Mensaje no válido";
-    plantilla.querySelector(".cuerpo").textContent = error;
+    plantilla.querySelector(".nivel").textContent = "No verificado";
+    plantilla.querySelector(".titulo").textContent = "Aviso que no se pudo leer";
+    plantilla.querySelector(".cuerpo").textContent =
+      "Este aviso fue modificado en el camino o se envió con otra llave. Si se repite, pide una llave nueva.";
     return plantilla;
   }
-  art.classList.add(`p-${aviso.prioridad || "default"}`);
+  const prioridad = NIVELES[aviso.prioridad] ? aviso.prioridad : "default";
+  art.classList.add(`p-${prioridad}`);
   // Todo como textContent: el aviso puede contener texto del atacante y nunca se interpreta como HTML
+  plantilla.querySelector(".nivel").textContent = NIVELES[prioridad];
   plantilla.querySelector(".titulo").textContent = aviso.titulo || "Aviso";
   plantilla.querySelector(".meta").textContent =
-    `${new Date(aviso.ts * 1000).toLocaleString()} · ${aviso.host || "?"} · ${aviso.tipo || "?"}`;
+    `${new Date(aviso.ts * 1000).toLocaleString()} · ${TIPOS[aviso.tipo] || "Aviso"} · ${aviso.host || ""}`;
   plantilla.querySelector(".cuerpo").textContent = aviso.cuerpo || "";
   return plantilla;
 }
@@ -81,29 +117,34 @@ function tarjeta(aviso, error) {
 async function actualizar() {
   const tema = await leer("tema");
   const llave = await leer("llave");
-  estado("Descargando…");
+  estado("Buscando avisos…");
+  let mensajes;
   try {
-    const mensajes = await descargar(tema);
-    const lista = $("lista");
-    lista.replaceChildren();
-    let n = 0;
-    for (const m of mensajes.reverse()) {
-      try {
-        const aviso = await descifrar(m.message, llave);
-        if (aviso) { lista.append(tarjeta(aviso)); n++; }
-      } catch (e) {
-        lista.append(tarjeta(null, e.message));
-      }
-    }
-    estado(n ? `${n} avisos de las últimas ${VENTANA}` : `Sin avisos cifrados en las últimas ${VENTANA}`);
+    mensajes = await descargar(tema);
   } catch (e) {
-    estado(`No se pudo descargar: ${e.message}`, true);
+    console.warn("descarga:", e);
+    estado("No se pudo conectar con el servicio de avisos. Revisa tu conexión e intenta de nuevo.", true);
+    return;
   }
+  const lista = $("lista");
+  lista.replaceChildren();
+  let n = 0;
+  for (const m of mensajes.reverse()) {
+    try {
+      const aviso = await descifrar(m.message, llave);
+      if (aviso) { lista.append(tarjeta(aviso)); n++; }
+    } catch (e) {
+      console.warn("aviso no verificado:", e);
+      lista.append(tarjeta(null));
+    }
+  }
+  estado(n ? `${n} ${n === 1 ? "aviso" : "avisos"} de las últimas 12 horas.` : "No hay avisos en las últimas 12 horas.");
 }
 
 async function olvidar() {
-  if (!confirm("¿Borrar el tema y la llave de este dispositivo?")) return;
+  if (!confirm("¿Borrar el canal y la llave de este dispositivo? Tendrás que configurarlo de nuevo.")) return;
   await borrarTodo();
+  $("lista").replaceChildren();
   mostrar("vista-config");
 }
 
@@ -113,7 +154,10 @@ async function iniciar() {
 }
 
 $("form-config").addEventListener("submit", configurar);
-$("escanear").addEventListener("click", () => escanearQR().catch((e) => ($("error-config").textContent = e.message)));
+$("escanear").addEventListener("click", () => escanearQR().catch((e) => {
+  console.warn("cámara:", e);
+  errorConfig("No se pudo usar la cámara. Revisa el permiso o pega el canal y la llave.");
+}));
 $("actualizar").addEventListener("click", actualizar);
 $("olvidar").addEventListener("click", olvidar);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("vista-avisos").hidden) actualizar(); });

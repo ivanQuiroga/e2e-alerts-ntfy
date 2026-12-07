@@ -1,11 +1,11 @@
 {
-  "name": "Alertas cifradas",
+  "name": "e2e alerts",
   "short_name": "Alertas",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#101828",
-  "theme_color": "#101828",
+  "background_color": "#111720",
+  "theme_color": "#111720",
   "lang": "es",
   "icons": [{ "src": "icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }
