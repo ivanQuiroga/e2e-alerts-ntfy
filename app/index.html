@@ -1,13 +1,18 @@
 <!DOCTYPE html>
+<!-- Copyright (c) 2026 LindeCode S.A.S. y sus autores.
+     This Source Code Form is subject to the terms of the Mozilla Public
+     License, v. 2.0. If a copy of the MPL was not distributed with this
+     file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- Solo código propio; solo conexiones a ntfy.sh; sin scripts en línea ni recursos externos -->
+  <!-- GitHub Pages no permite cabeceras HTTP propias: la política va aquí (ver SECURITY.md).
+       Solo código propio, solo conexiones a ntfy.sh, sin scripts en línea ni recursos externos. -->
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; connect-src https://ntfy.sh; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#101828">
+        content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://ntfy.sh; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#111720">
   <title>Alertas</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icono.svg" type="image/svg+xml">
@@ -18,26 +23,29 @@
   <header><h1>Alertas</h1></header>
 
   <main>
-    <section id="vista-config" hidden>
-      <p>Configura este dispositivo con el tema de ntfy y la llave que genera el servidor (se muestra solo en la terminal de
-         la persona que administra el servidor). Se guardan únicamente aquí.</p>
+    <section id="vista-config" hidden aria-labelledby="titulo-config">
+      <h2 id="titulo-config" class="titulo">Configurar este dispositivo</h2>
+      <p>Escribe el canal y la llave que te dio la persona que administra el servidor, o léelos con el código QR.
+         Se guardan solo en este dispositivo.</p>
       <form id="form-config" autocomplete="off">
-        <label>Tema de ntfy <input id="tema" required spellcheck="false" autocapitalize="off"></label>
-        <label>Llave <textarea id="llave" rows="3" required spellcheck="false" autocapitalize="off"
-                               placeholder="lcs1-llave:…"></textarea></label>
-        <video id="camara" hidden playsinline muted></video>
+        <label for="tema">Canal de avisos</label>
+        <input id="tema" required spellcheck="false" autocapitalize="off" aria-describedby="error-config">
+        <label for="llave">Llave</label>
+        <textarea id="llave" rows="3" required spellcheck="false" autocapitalize="off"
+                  placeholder="Pega aquí la llave" aria-describedby="error-config"></textarea>
+        <video id="camara" hidden playsinline muted aria-label="Vista de la cámara para leer el código QR"></video>
         <div class="acciones">
-          <button type="button" id="escanear">Escanear QR</button>
+          <button type="button" id="escanear">Leer código QR</button>
           <button type="submit">Guardar</button>
         </div>
-        <p id="error-config" class="estado error" role="alert"></p>
+        <p id="error-config" class="estado" role="alert"></p>
       </form>
     </section>
 
-    <section id="vista-avisos" hidden>
+    <section id="vista-avisos" hidden aria-label="Avisos recientes">
       <div class="acciones">
         <button id="actualizar">Actualizar</button>
-        <button id="olvidar" class="secundario">Olvidar llave</button>
+        <button id="olvidar" class="secundario">Olvidar este dispositivo</button>
       </div>
       <p id="estado" class="estado" aria-live="polite"></p>
       <div id="lista"></div>
@@ -46,7 +54,7 @@
 
   <template id="plantilla-aviso">
     <article class="aviso">
-      <h2 class="titulo"></h2>
+      <div class="cabecera"><span class="nivel"></span><h2 class="titulo"></h2></div>
       <p class="meta"></p>
       <pre class="cuerpo"></pre>
     </article>

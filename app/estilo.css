@@ -1,23 +1,66 @@
-:root { color-scheme: light dark; --borde: #d0d5dd; --suave: #667085; }
+/* Copyright (c) 2026 LindeCode S.A.S. y sus autores.
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* Fuentes servidas desde el propio sitio (licencia OFL en fuentes/) */
+@font-face { font-family: "Manrope"; font-weight: 400; font-display: swap; src: url("fuentes/manrope-400.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 600; font-display: swap; src: url("fuentes/manrope-600.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 700; font-display: swap; src: url("fuentes/manrope-700.woff2") format("woff2"); }
+@font-face { font-family: "DM Mono"; font-weight: 400; font-display: swap; src: url("fuentes/dm-mono-400.woff2") format("woff2"); }
+@font-face { font-family: "DM Mono"; font-weight: 500; font-display: swap; src: url("fuentes/dm-mono-500.woff2") format("woff2"); }
+
+:root {
+  /* Paleta institucional */
+  --navy: #111720; --ink: #17201f; --cream: #fbfaf4; --paper: #f3f0e5;
+  --green: #65bd3d; --green-dark: #2f722c; --green-soft: #dff2ce;
+  --yellow: #f5c85b; --coral: #ef846d; --blue: #72afd0; --muted: #66716e; --line: #d9ddd3;
+  /* Semánticos (tema claro) */
+  --fondo: var(--cream); --superficie: #fff; --texto: var(--ink); --texto-2: var(--muted); --borde: var(--line);
+  --accion: var(--green-dark); --accion-texto: #fff;
+  --radio: 0.625rem;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: var(--navy); --superficie: #1a222d; --texto: var(--cream); --texto-2: #b4bcb8; --borde: #2c3643;
+    --accion: var(--green); --accion-texto: var(--navy);
+    color-scheme: dark;
+  }
+}
+
 * { box-sizing: border-box; }
-body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-header { padding: 14px 16px; background: #101828; color: #fff; }
-h1 { margin: 0; font-size: 18px; }
+body { margin: 0; background: var(--fondo); color: var(--texto);
+  font: 400 15px/1.55 "Manrope", system-ui, sans-serif; }
+header { padding: 14px 16px; background: var(--navy); color: var(--cream); border-bottom: 3px solid var(--green); }
+h1 { margin: 0; font-size: 18px; font-weight: 700; }
 main { max-width: 720px; margin: 0 auto; padding: 16px; }
-label { display: block; margin: 12px 0; font-weight: 600; }
-input, textarea { width: 100%; margin-top: 4px; padding: 10px; font: 14px ui-monospace, Consolas, monospace;
-  border: 1px solid var(--borde); border-radius: 8px; }
-video { width: 100%; border-radius: 8px; margin: 8px 0; }
-.acciones { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
-button { padding: 10px 16px; border: 0; border-radius: 8px; background: #1d4ed8; color: #fff; font-weight: 600; }
-button.secundario { background: transparent; color: inherit; border: 1px solid var(--borde); }
-.estado { color: var(--suave); font-size: 13px; min-height: 1.5em; }
-.estado.error { color: #b42318; }
-.aviso { border: 1px solid var(--borde); border-left: 6px solid #1d4ed8; border-radius: 10px; padding: 12px 14px;
-  margin: 12px 0; }
-.aviso.p-high { border-left-color: #b54708; }
-.aviso.p-urgent { border-left-color: #b42318; }
-.aviso.p-error { border-left-color: #475467; opacity: .8; }
-.titulo { margin: 0; font-size: 16px; }
-.meta { margin: 2px 0 8px; color: var(--suave); font-size: 12px; }
-.cuerpo { margin: 0; white-space: pre-wrap; word-break: break-word; font: 13px/1.45 ui-monospace, Consolas, monospace; }
+
+label { display: block; margin: 14px 0 4px; font-weight: 600; }
+input, textarea { width: 100%; padding: 10px 12px; background: var(--superficie); color: var(--texto);
+  font: 400 14px/1.4 "DM Mono", monospace; border: 1px solid var(--borde); border-radius: var(--radio); }
+video { width: 100%; border-radius: var(--radio); margin: 8px 0; }
+
+.acciones { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+button { padding: 10px 16px; border: 0; border-radius: var(--radio); background: var(--accion); color: var(--accion-texto);
+  font: 600 14px/1.2 "Manrope", system-ui, sans-serif; cursor: pointer; }
+button.secundario { background: transparent; color: var(--texto); border: 1px solid var(--borde); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.estado { color: var(--texto-2); font-size: 13px; min-height: 1.5em; }
+.estado.error { color: var(--texto); border-left: 4px solid var(--coral); padding-left: 8px; }
+
+.aviso { background: var(--superficie); border: 1px solid var(--borde); border-left: 6px solid var(--blue);
+  border-radius: var(--radio); padding: 12px 14px; margin: 12px 0; }
+.aviso.p-high { border-left-color: var(--yellow); }
+.aviso.p-urgent { border-left-color: var(--coral); }
+.aviso.p-error { border-left-color: var(--muted); }
+.cabecera { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.titulo { margin: 0; font-size: 16px; font-weight: 700; }
+/* La prioridad no depende solo del color: también va escrita */
+.nivel { font: 500 11px/1 "DM Mono", monospace; text-transform: uppercase; letter-spacing: .04em;
+  padding: 4px 6px; border-radius: 999px; background: var(--paper); color: var(--ink); }
+.p-high .nivel { background: var(--yellow); }
+.p-urgent .nivel { background: var(--coral); }
+.meta { margin: 4px 0 8px; color: var(--texto-2); font: 400 12px/1.4 "DM Mono", monospace; }
+.cuerpo { margin: 0; white-space: pre-wrap; word-break: break-word; font: 400 13px/1.5 "DM Mono", monospace; }

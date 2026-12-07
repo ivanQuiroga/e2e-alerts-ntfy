@@ -1,3 +1,8 @@
+// Copyright (c) 2026 LindeCode S.A.S. y sus autores.
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // cifrado.js — formato lcs1 (docs/formato.md). Solo WebCrypto: sin dependencias.
 // Cifrar y luego autenticar: AES-256-CBC + HMAC-SHA256. La etiqueta se verifica ANTES de descifrar.
 
