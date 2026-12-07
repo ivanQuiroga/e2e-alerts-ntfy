@@ -45,12 +45,15 @@ export async function importarLlave(texto) {
 }
 
 // "lcs1.<id>.<base64url(iv||cifrado||etiqueta)>" → objeto JSON del aviso, o null si no es lcs1.
-// Lanza error si la etiqueta no coincide (mensaje alterado o llave equivocada).
-export async function descifrar(mensaje, llave) {
+// Acepta una llave o una lista (llaves anteriores tras una rotación): usa la del identificador del mensaje.
+// Lanza error si no hay llave con ese identificador o si la etiqueta no coincide (mensaje alterado).
+export class SinLlave extends Error {}
+export async function descifrar(mensaje, llaves) {
   const partes = (mensaje || "").trim().split(".");
   if (partes.length !== 3 || partes[0] !== "lcs1") return null;
   const [, id, b64] = partes;
-  if (id !== llave.id) throw new Error(`Mensaje cifrado con otra llave (${id}).`);
+  const llave = (Array.isArray(llaves) ? llaves : [llaves]).find((k) => k.id === id);
+  if (!llave) throw new SinLlave(`Mensaje cifrado con otra llave (${id}).`);
   const datos = b64urlADatos(b64);
   if (datos.length < 16 + 16 + 32) throw new Error("Mensaje demasiado corto.");
   const iv = datos.slice(0, 16);

@@ -6,7 +6,7 @@
 // interop.mjs — el emisor bash (openssl) y el cliente (WebCrypto) deben entenderse.
 // Uso: node tests/interop.mjs   (requiere bash, openssl, xxd y basenc en el PATH)
 import { execFileSync } from "node:child_process";
-import { importarLlave, descifrar, esTextoLlave } from "../app/cifrado.js";
+import { importarLlave, descifrar, esTextoLlave, SinLlave } from "../app/cifrado.js";
 
 const emisor = new URL("../herramientas/emisor-lcs1.sh", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const bash = (args, entrada) => execFileSync("bash", [emisor, ...args], { input: entrada, encoding: "utf8" }).trim();
@@ -45,6 +45,17 @@ await prueba("llave no extraíble", async () => {
 await prueba("distingue llave de canal", async () => {
   // app.js importa esTextoLlave: si falta la exportación, la PWA queda en blanco
   if (!esTextoLlave("lcs1-llave:00000000:x") || esTextoLlave("lindecode-vps-abc")) throw new Error("esTextoLlave");
+});
+
+await prueba("varias llaves: usa la del identificador", async () => {
+  const otra = await importarLlave(bash(["nueva-llave"]));
+  const r = await descifrar(mensaje, [otra, llave]);
+  if (JSON.stringify(r) !== JSON.stringify(aviso)) throw new Error("no eligió la llave correcta");
+});
+await prueba("varias llaves: sin la del mensaje avisa SinLlave", async () => {
+  const otra = await importarLlave(bash(["nueva-llave"]));
+  await descifrar(mensaje, [otra]).then(() => { throw new Error("aceptó"); },
+    (e) => { if (!(e instanceof SinLlave)) throw e; });
 });
 
 process.exit(fallos ? 1 : 0);
