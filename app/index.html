@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Solo código propio; solo conexiones a ntfy.sh; sin scripts en línea ni recursos externos -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; connect-src https://ntfy.sh; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#101828">
+  <title>Alertas</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="estilo.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header><h1>Alertas</h1></header>
+
+  <main>
+    <section id="vista-config" hidden>
+      <p>Configura este dispositivo con el tema de ntfy y la llave que genera el servidor (se muestra solo en la terminal de
+         la persona que administra el servidor). Se guardan únicamente aquí.</p>
+      <form id="form-config" autocomplete="off">
+        <label>Tema de ntfy <input id="tema" required spellcheck="false" autocapitalize="off"></label>
+        <label>Llave <textarea id="llave" rows="3" required spellcheck="false" autocapitalize="off"
+                               placeholder="lcs1-llave:…"></textarea></label>
+        <video id="camara" hidden playsinline muted></video>
+        <div class="acciones">
+          <button type="button" id="escanear">Escanear QR</button>
+          <button type="submit">Guardar</button>
+        </div>
+        <p id="error-config" class="estado error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="vista-avisos" hidden>
+      <div class="acciones">
+        <button id="actualizar">Actualizar</button>
+        <button id="olvidar" class="secundario">Olvidar llave</button>
+      </div>
+      <p id="estado" class="estado" aria-live="polite"></p>
+      <div id="lista"></div>
+    </section>
+  </main>
+
+  <template id="plantilla-aviso">
+    <article class="aviso">
+      <h2 class="titulo"></h2>
+      <p class="meta"></p>
+      <pre class="cuerpo"></pre>
+    </article>
+  </template>
+</body>
+</html>
