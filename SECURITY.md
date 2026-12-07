@@ -10,6 +10,8 @@ Respondemos en cuanto sea posible y publicamos la corrección con su explicació
 - ntfy.sh y cualquier intermediario solo ven texto cifrado y autenticado (formato `lcs1`, [docs/formato.md](docs/formato.md)).
 - La llave vive en el dispositivo como `CryptoKey` no extraíble; nunca viaja por ntfy ni está en este repositorio.
 - Los avisos se insertan siempre con `textContent`: su contenido nunca se interpreta como HTML.
+- Las notificaciones push solo dicen «Aviso de seguridad» y el nivel (se ven con la pantalla bloqueada); el detalle se
+  descifra dentro de la app. El servicio push del navegador (Google, Apple, Mozilla) solo ve el mensaje cifrado.
 - Riesgo residual: quien controle el sitio que sirve la PWA puede cambiar su código y leer los avisos descifrados.
 
 ## Límites de GitHub Pages

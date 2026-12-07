@@ -17,7 +17,7 @@ Servidor (avisos)                   ntfy.sh                         Teléfono
                                                   verifica y descifra con la llave local, muestra el detalle
 ```
 
-- **Notificación:** la sigue dando la app oficial de ntfy (una PWA no puede escuchar en segundo plano).
+- **Notificación:** la PWA se suscribe por Web Push de ntfy.sh (botón «Activar notificaciones»); solo muestra «Aviso de seguridad» y el nivel, nunca el detalle. En iPhone requiere iOS 16.4+ y la app añadida a la pantalla de inicio. La app oficial de ntfy sigue sirviendo como alternativa.
 - **Detalle:** al tocarla se abre esta PWA, que descifra en el teléfono.
 - **Llave:** se genera en el servidor, llega al teléfono por un QR que solo aparece en la terminal de administración y se guarda
   como `CryptoKey` no extraíble en IndexedDB. Nunca viaja por ntfy.

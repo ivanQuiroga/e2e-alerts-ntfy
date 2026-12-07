@@ -3,9 +3,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// sw.js — solo permite instalar la PWA y abrirla sin red. Guarda en caché los archivos propios;
+// sw.js — instalar la PWA, abrirla sin red y mostrar las notificaciones push (Web Push de ntfy.sh). Guarda en caché los archivos propios;
 // los avisos (ntfy.sh) nunca se guardan en caché: siempre se piden en vivo.
-const VERSION = "e2e-alerts-v3";
+const VERSION = "e2e-alerts-v4";
 const ARCHIVOS = ["./", "index.html", "app.js", "cifrado.js", "almacen.js", "estilo.css", "manifest.webmanifest", "icono.svg",
   "fuentes/manrope-400.woff2", "fuentes/manrope-600.woff2", "fuentes/manrope-700.woff2",
   "fuentes/dm-mono-400.woff2", "fuentes/dm-mono-500.woff2"];
@@ -29,4 +29,30 @@ self.addEventListener("fetch", (e) => {
     caches.open(VERSION).then((c) => c.put(e.request, copia));
     return r;
   }).catch(() => caches.match(e.request)));
+});
+
+// --- Notificaciones push --------------------------------------------------------------------------------
+// ntfy.sh entrega el mensaje tal cual: el detalle va cifrado. La notificación solo dice que hay un aviso y su
+// nivel (se ve en la pantalla bloqueada); el detalle se descifra dentro de la app al abrirla.
+const NIVELES = { 5: "URGENTE", 4: "importante" };
+self.addEventListener("push", (e) => {
+  let datos = {};
+  try { datos = e.data?.json() ?? {}; } catch { /* carga no JSON: aviso genérico */ }
+  const m = datos.message || {};
+  if (datos.event && datos.event !== "message") return; // avisos internos de ntfy (p. ej. expiración)
+  const nivel = NIVELES[m.priority];
+  e.waitUntil(self.registration.showNotification(nivel ? `Aviso de seguridad ${nivel}` : "Aviso de seguridad", {
+    body: "Toca para ver el detalle.",
+    icon: "icono.svg",
+    tag: m.id || "aviso",
+    requireInteraction: m.priority >= 4,
+  }));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((ventanas) => {
+    const abierta = ventanas.find((v) => new URL(v.url).pathname.startsWith(new URL(self.registration.scope).pathname));
+    return abierta ? abierta.focus() : self.clients.openWindow("./");
+  }));
 });
