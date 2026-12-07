@@ -141,8 +141,75 @@ async function actualizar() {
   estado(n ? `${n} ${n === 1 ? "aviso" : "avisos"} de las últimas 12 horas.` : "No hay avisos en las últimas 12 horas.");
 }
 
+// --- Notificaciones push (Web Push de ntfy.sh) -------------------------------------------------------
+// El navegador recibe el aviso aunque la app esté cerrada. ntfy.sh olvida la suscripción si no se renueva,
+// así que se renueva cada vez que se abre la app. En iPhone solo funciona con la app instalada en inicio.
+const pushDisponible = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+function b64urlABytes(t) {
+  const b = atob(t.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (t.length % 4)) % 4));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+}
+
+async function suscribirPush() {
+  const tema = await leer("tema");
+  const registro = await navigator.serviceWorker.ready;
+  let sub = await registro.pushManager.getSubscription();
+  if (!sub) {
+    const config = await (await fetch(`${NTFY}/v1/config`, { credentials: "omit" })).json();
+    if (!config.enable_web_push) throw new Error("ntfy sin Web Push");
+    sub = await registro.pushManager.subscribe({
+      userVisibleOnly: true, applicationServerKey: b64urlABytes(config.web_push_public_key),
+    });
+  }
+  const { endpoint, keys } = sub.toJSON();
+  const r = await fetch(`${NTFY}/v1/webpush`, {
+    method: "POST", credentials: "omit", referrerPolicy: "no-referrer",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ endpoint, auth: keys.auth, p256dh: keys.p256dh, topics: [tema] }),
+  });
+  if (!r.ok) throw new Error(`webpush HTTP ${r.status}`);
+}
+
+async function desuscribirPush() {
+  if (!pushDisponible()) return;
+  const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+  if (!sub) return;
+  await fetch(`${NTFY}/v1/webpush`, {
+    method: "DELETE", credentials: "omit", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ endpoint: sub.endpoint }),
+  }).catch(() => {});
+  await sub.unsubscribe().catch(() => {});
+}
+
+function pintarBotonPush() {
+  const boton = $("notificaciones");
+  boton.hidden = !pushDisponible() || Notification.permission === "granted";
+  if (pushDisponible() && Notification.permission === "denied") {
+    boton.hidden = false; boton.disabled = true;
+    boton.textContent = "Notificaciones bloqueadas en el navegador";
+  }
+}
+
+async function activarNotificaciones() {
+  if (await Notification.requestPermission() !== "granted") { pintarBotonPush(); return; }
+  try {
+    await suscribirPush();
+    estado("Notificaciones activadas en este dispositivo.");
+  } catch (e) {
+    console.warn("push:", e);
+    estado("No se pudieron activar las notificaciones. Intenta de nuevo más tarde.", true);
+  }
+  pintarBotonPush();
+}
+
+async function renovarPush() {
+  if (pushDisponible() && Notification.permission === "granted") await suscribirPush().catch((e) => console.warn("push:", e));
+}
+
 async function olvidar() {
   if (!confirm("¿Borrar el canal y la llave de este dispositivo? Tendrás que configurarlo de nuevo.")) return;
+  await desuscribirPush();
   await borrarTodo();
   $("lista").replaceChildren();
   mostrar("vista-config");
@@ -160,7 +227,7 @@ async function iniciar() {
     errorConfig("Este navegador no permite guardar datos en el dispositivo. Prueba fuera del modo privado o con otro navegador.");
     return;
   }
-  if (llave) { mostrar("vista-avisos"); await actualizar(); }
+  if (llave) { mostrar("vista-avisos"); pintarBotonPush(); renovarPush(); await actualizar(); }
   else mostrar("vista-config");
 }
 
@@ -171,6 +238,7 @@ $("escanear").addEventListener("click", () => escanearQR().catch((e) => {
 }));
 $("actualizar").addEventListener("click", actualizar);
 $("olvidar").addEventListener("click", olvidar);
+$("notificaciones").addEventListener("click", activarNotificaciones);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("vista-avisos").hidden) actualizar(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 iniciar().catch((e) => { console.error(e); mostrar("vista-config"); errorConfig("Algo falló al abrir la aplicación. Recarga la página."); });
