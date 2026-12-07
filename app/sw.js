@@ -5,7 +5,7 @@
 
 // sw.js — solo permite instalar la PWA y abrirla sin red. Guarda en caché los archivos propios;
 // los avisos (ntfy.sh) nunca se guardan en caché: siempre se piden en vivo.
-const VERSION = "e2e-alerts-v2";
+const VERSION = "e2e-alerts-v3";
 const ARCHIVOS = ["./", "index.html", "app.js", "cifrado.js", "almacen.js", "estilo.css", "manifest.webmanifest", "icono.svg",
   "fuentes/manrope-400.woff2", "fuentes/manrope-600.woff2", "fuentes/manrope-700.woff2",
   "fuentes/dm-mono-400.woff2", "fuentes/dm-mono-500.woff2"];

@@ -57,7 +57,7 @@ async function configurar(evento) {
   await guardar("tema", tema);
   await guardar("llave", llave); // CryptoKey no extraíbles: IndexedDB las guarda sin exponer sus bytes
   $("llave").value = "";
-  await iniciar();
+  await iniciar().catch((e) => { console.error(e); mostrar("vista-config"); errorConfig("Algo falló al abrir la aplicación. Recarga la página."); });
 }
 
 // Un mismo botón lee los dos QR: si el texto es una llave va al campo de la llave; si no, al del canal
@@ -149,7 +149,18 @@ async function olvidar() {
 }
 
 async function iniciar() {
-  if (await leer("llave")) { mostrar("vista-avisos"); await actualizar(); }
+  let llave;
+  try {
+    // Si el almacenamiento local no responde (navegador privado, bloqueado), no dejar la pantalla vacía
+    llave = await Promise.race([leer("llave"),
+      new Promise((_, rechazar) => setTimeout(() => rechazar(new Error("IndexedDB sin respuesta")), 4000))]);
+  } catch (e) {
+    console.error("almacén:", e);
+    mostrar("vista-config");
+    errorConfig("Este navegador no permite guardar datos en el dispositivo. Prueba fuera del modo privado o con otro navegador.");
+    return;
+  }
+  if (llave) { mostrar("vista-avisos"); await actualizar(); }
   else mostrar("vista-config");
 }
 
@@ -162,4 +173,4 @@ $("actualizar").addEventListener("click", actualizar);
 $("olvidar").addEventListener("click", olvidar);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("vista-avisos").hidden) actualizar(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
-iniciar();
+iniciar().catch((e) => { console.error(e); mostrar("vista-config"); errorConfig("Algo falló al abrir la aplicación. Recarga la página."); });
