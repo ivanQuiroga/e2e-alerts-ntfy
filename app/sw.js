@@ -5,7 +5,7 @@
 
 // sw.js — instalar la PWA, abrirla sin red y mostrar las notificaciones push (Web Push de ntfy.sh). Guarda en caché los archivos propios;
 // los avisos (ntfy.sh) nunca se guardan en caché: siempre se piden en vivo.
-const VERSION = "e2e-alerts-v4";
+const VERSION = "e2e-alerts-v5";
 const ARCHIVOS = ["./", "index.html", "app.js", "cifrado.js", "almacen.js", "estilo.css", "manifest.webmanifest", "icono.svg",
   "fuentes/manrope-400.woff2", "fuentes/manrope-600.woff2", "fuentes/manrope-700.woff2",
   "fuentes/dm-mono-400.woff2", "fuentes/dm-mono-500.woff2"];

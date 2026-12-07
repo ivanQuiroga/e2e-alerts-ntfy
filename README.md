@@ -21,6 +21,8 @@ Servidor (avisos)                   ntfy.sh                         Teléfono
 - **Detalle:** al tocarla se abre esta PWA, que descifra en el teléfono.
 - **Llave:** se genera en el servidor, llega al teléfono por un QR que solo aparece en la terminal de administración y se guarda
   como `CryptoKey` no extraíble en IndexedDB. Nunca viaja por ntfy.
+- **Rotación:** «Agregar llave» guarda la nueva sin borrar las anteriores (hasta 5); cada mensaje lleva el
+  identificador de su llave y la PWA usa la que corresponde, así que los avisos viejos se siguen leyendo.
 - **Formato:** [docs/formato.md](docs/formato.md) (`lcs1`: AES-256-CBC + HMAC-SHA256, cifrar y luego autenticar).
 
 ## Estructura

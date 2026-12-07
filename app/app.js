@@ -5,7 +5,7 @@
 
 // app.js — configura el canal y la llave, descarga los avisos recientes de ntfy y los muestra descifrados.
 // Los mensajes visibles evitan detalles técnicos; el detalle va a la consola del navegador.
-import { importarLlave, descifrar, esTextoLlave } from "./cifrado.js";
+import { importarLlave, descifrar, esTextoLlave, SinLlave } from "./cifrado.js";
 import { leer, guardar, borrarTodo } from "./almacen.js";
 
 // GitHub Pages no permite la cabecera frame-ancestors: no funcionar dentro de un marco (clickjacking)
@@ -15,6 +15,15 @@ if (window.top !== window.self) {
 }
 
 const NTFY = "https://ntfy.sh";
+const MAX_LLAVES = 5; // la actual y las anteriores, para seguir leyendo avisos de antes de una rotación
+
+// Lista de llaves (la más reciente primero). Migra el formato anterior de una sola llave.
+async function leerLlaves() {
+  const llaves = await leer("llaves");
+  if (llaves) return llaves;
+  const una = await leer("llave");
+  return una ? [una] : [];
+}
 const VENTANA = "12h"; // ntfy.sh conserva los mensajes unas 12 h
 const $ = (id) => document.getElementById(id);
 const NIVELES = { urgent: "Urgente", high: "Importante", default: "Aviso" };
@@ -55,7 +64,9 @@ async function configurar(evento) {
     return;
   }
   await guardar("tema", tema);
-  await guardar("llave", llave); // CryptoKey no extraíbles: IndexedDB las guarda sin exponer sus bytes
+  // Se agrega sin borrar las anteriores. CryptoKey no extraíbles: IndexedDB las guarda sin exponer sus bytes
+  const llaves = [llave, ...(await leerLlaves()).filter((k) => k.id !== llave.id)].slice(0, MAX_LLAVES);
+  await guardar("llaves", llaves);
   $("llave").value = "";
   await iniciar().catch((e) => { console.error(e); mostrar("vista-config"); errorConfig("Algo falló al abrir la aplicación. Recarga la página."); });
 }
@@ -92,15 +103,22 @@ async function descargar(tema) {
     .filter((m) => m.event === "message");
 }
 
-function tarjeta(aviso) {
+function tarjeta(aviso, motivo) {
   const plantilla = $("plantilla-aviso").content.cloneNode(true);
   const art = plantilla.querySelector("article");
   if (!aviso) {
     art.classList.add("p-error");
-    plantilla.querySelector(".nivel").textContent = "No verificado";
-    plantilla.querySelector(".titulo").textContent = "Aviso que no se pudo leer";
-    plantilla.querySelector(".cuerpo").textContent =
-      "Este aviso fue modificado en el camino o se envió con otra llave. Si se repite, pide una llave nueva.";
+    if (motivo instanceof SinLlave) {
+      plantilla.querySelector(".nivel").textContent = "Sin llave";
+      plantilla.querySelector(".titulo").textContent = "Aviso enviado con una llave que no está en este dispositivo";
+      plantilla.querySelector(".cuerpo").textContent =
+        "Si cambiaste de llave hace poco, agrega la anterior con «Agregar llave» para leerlo.";
+    } else {
+      plantilla.querySelector(".nivel").textContent = "No verificado";
+      plantilla.querySelector(".titulo").textContent = "Aviso que no se pudo leer";
+      plantilla.querySelector(".cuerpo").textContent =
+        "Este aviso fue modificado en el camino. Si se repite, avisa a quien administra el servidor.";
+    }
     return plantilla;
   }
   const prioridad = NIVELES[aviso.prioridad] ? aviso.prioridad : "default";
@@ -116,7 +134,7 @@ function tarjeta(aviso) {
 
 async function actualizar() {
   const tema = await leer("tema");
-  const llave = await leer("llave");
+  const llaves = await leerLlaves();
   estado("Buscando avisos…");
   let mensajes;
   try {
@@ -131,14 +149,15 @@ async function actualizar() {
   let n = 0;
   for (const m of mensajes.reverse()) {
     try {
-      const aviso = await descifrar(m.message, llave);
+      const aviso = await descifrar(m.message, llaves);
       if (aviso) { lista.append(tarjeta(aviso)); n++; }
     } catch (e) {
       console.warn("aviso no verificado:", e);
-      lista.append(tarjeta(null));
+      lista.append(tarjeta(null, e));
     }
   }
-  estado(n ? `${n} ${n === 1 ? "aviso" : "avisos"} de las últimas 12 horas.` : "No hay avisos en las últimas 12 horas.");
+  const nLlaves = llaves.length > 1 ? ` · ${llaves.length} llaves guardadas` : "";
+  estado((n ? `${n} ${n === 1 ? "aviso" : "avisos"} de las últimas 12 horas.` : "No hay avisos en las últimas 12 horas.") + nLlaves);
 }
 
 // --- Notificaciones push (Web Push de ntfy.sh) -------------------------------------------------------
@@ -208,7 +227,7 @@ async function renovarPush() {
 }
 
 async function olvidar() {
-  if (!confirm("¿Borrar el canal y la llave de este dispositivo? Tendrás que configurarlo de nuevo.")) return;
+  if (!confirm("¿Borrar el canal y todas las llaves de este dispositivo? Tendrás que configurarlo de nuevo.")) return;
   await desuscribirPush();
   await borrarTodo();
   $("lista").replaceChildren();
@@ -219,7 +238,7 @@ async function iniciar() {
   let llave;
   try {
     // Si el almacenamiento local no responde (navegador privado, bloqueado), no dejar la pantalla vacía
-    llave = await Promise.race([leer("llave"),
+    llave = await Promise.race([leerLlaves().then((l) => l[0]),
       new Promise((_, rechazar) => setTimeout(() => rechazar(new Error("IndexedDB sin respuesta")), 4000))]);
   } catch (e) {
     console.error("almacén:", e);
@@ -227,6 +246,7 @@ async function iniciar() {
     errorConfig("Este navegador no permite guardar datos en el dispositivo. Prueba fuera del modo privado o con otro navegador.");
     return;
   }
+  $("volver").hidden = !llave;
   if (llave) { mostrar("vista-avisos"); pintarBotonPush(); renovarPush(); await actualizar(); }
   else mostrar("vista-config");
 }
@@ -238,6 +258,14 @@ $("escanear").addEventListener("click", () => escanearQR().catch((e) => {
 }));
 $("actualizar").addEventListener("click", actualizar);
 $("olvidar").addEventListener("click", olvidar);
+// Agregar llave: misma pantalla de configuración, con el canal ya escrito; las llaves anteriores se conservan
+$("agregar-llave").addEventListener("click", async () => {
+  $("tema").value = (await leer("tema")) || "";
+  errorConfig("");
+  mostrar("vista-config");
+  $("llave").focus();
+});
+$("volver").addEventListener("click", () => { mostrar("vista-avisos"); });
 $("notificaciones").addEventListener("click", activarNotificaciones);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("vista-avisos").hidden) actualizar(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
