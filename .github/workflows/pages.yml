@@ -30,17 +30,30 @@ jobs:
           node-version: 22
       - run: node tests/interop.mjs
 
-  publicar:
+  empaquetar:
     needs: pruebas
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.despliegue.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app
+
+  # Job aparte: subir y desplegar en el mismo job fallaba a veces con «No artifacts named github-pages»
+  # (el artefacto aún no estaba registrado). Si aun así falla, se reintenta una vez tras una pausa.
+  publicar:
+    needs: empaquetar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url || steps.reintento.outputs.page_url }}
+    steps:
       - id: despliegue
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.despliegue.outcome == 'failure'
+        run: sleep 30
+      - id: reintento
+        if: steps.despliegue.outcome == 'failure'
         uses: actions/deploy-pages@v4
